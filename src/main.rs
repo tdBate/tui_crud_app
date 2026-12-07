@@ -47,7 +47,6 @@ fn render(state: &AppState) -> std::io::Result<()> {
     }
 
     //generate textboxes
-
     let textboxes = state.textboxes.lock().unwrap();
     for i in 0..textboxes.len() {
         queue!(
@@ -63,15 +62,15 @@ fn render(state: &AppState) -> std::io::Result<()> {
         stdout.flush()?;
 
         match read()? {
-            Event::Key(k) if k.code == KeyCode::Char('q') => {
-                break;
+            Event::Key(k) => {
+                if k.code == KeyCode::Char('q') {
+                    break;
+                }
             }
+
             Event::Mouse(m) => {
                 if m.kind == MouseEventKind::Down(crossterm::event::MouseButton::Left) {
-                    //queue!(stdout, MoveTo(m.column, m.row), Print("alma"))?;
-
                     //button onclick
-                    let buttons = state.buttons.lock().unwrap();
                     for i in 0..buttons.len() {
                         if buttons[i].is_hovered(m.column, m.row) {
                             execute!(stdout, Print("yes"))?;
@@ -79,7 +78,6 @@ fn render(state: &AppState) -> std::io::Result<()> {
                     }
 
                     //textbox onclick
-                    let textboxes = state.textboxes.lock().unwrap();
                     for i in 0..textboxes.len() {
                         if textboxes[i].is_hovered(m.column, m.row) {
                             queue!(
@@ -87,8 +85,6 @@ fn render(state: &AppState) -> std::io::Result<()> {
                                 MoveTo(textboxes[i].base.x + 1, textboxes[i].base.y + 1),
                                 Show
                             )?;
-                        } else {
-                            execute!(stdout, Hide)?;
                         }
                     }
                 }
