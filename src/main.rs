@@ -13,7 +13,7 @@ use crossterm::{
     terminal::{self, Clear, ClearType, disable_raw_mode, enable_raw_mode},
 };
 
-use crate::elements::button::Button;
+use crate::elements::{button::Button, textbox::TextBox, tui_item::TuiItem};
 
 fn main() {
     println!("Hello, world!");
@@ -27,10 +27,21 @@ fn gen_line(width: u16) -> String {
 fn render() -> std::io::Result<()> {
     let data = vec!["alma", "banán", "körte"];
     let buttons: Vec<Button> = vec![Button {
-        x: 0,
-        y: 0,
-        width: 20,
-        height: 5,
+        base: TuiItem {
+            x: 0,
+            y: 0,
+            width: 20,
+            height: 5,
+        },
+    }];
+    let textboxes: Vec<TextBox> = vec![TextBox {
+        base: TuiItem {
+            x: 0,
+            y: 10,
+            width: 20,
+            height: 3,
+        },
+        value: String::from("asd"),
     }];
 
     enable_raw_mode()?;
@@ -39,18 +50,26 @@ fn render() -> std::io::Result<()> {
     let mut stdout = io::stdout();
     let (cols, rows) = terminal::size()?;
 
-    execute!(stdout, MoveTo(0, rows / 6))?;
-    execute!(stdout, Print(gen_line(cols)))?;
-
+    //generate data
     for i in 0..data.len() {
         execute!(stdout, Print(format!("{}\r\n", data[i])))?;
     }
 
+    //generate buttons
     for i in 0..buttons.len() {
         queue!(
             stdout,
-            MoveTo(buttons[i].x, buttons[i].y),
+            MoveTo(buttons[i].base.x, buttons[i].base.y),
             Print(buttons[i].draw_button())
+        )?;
+    }
+
+    //generate textboxes
+    for i in 0..textboxes.len() {
+        queue!(
+            stdout,
+            MoveTo(textboxes[i].base.x, textboxes[i].base.y),
+            Print(textboxes[i].draw())
         )?;
     }
 
@@ -67,9 +86,23 @@ fn render() -> std::io::Result<()> {
                 if m.kind == MouseEventKind::Down(crossterm::event::MouseButton::Left) {
                     //queue!(stdout, MoveTo(m.column, m.row), Print("alma"))?;
 
+                    //button onclick
                     for i in 0..buttons.len() {
                         if buttons[i].is_hovered(m.column, m.row) {
                             execute!(stdout, Print("yes"))?;
+                        }
+                    }
+
+                    //textbox onclick
+                    for i in 0..textboxes.len() {
+                        if textboxes[i].is_hovered(m.column, m.row) {
+                            queue!(
+                                stdout,
+                                MoveTo(textboxes[i].base.x + 1, textboxes[i].base.y + 1),
+                                Show
+                            )?;
+                        } else {
+                            execute!(stdout, Hide)?;
                         }
                     }
                 }
