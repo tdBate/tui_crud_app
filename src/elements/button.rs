@@ -16,4 +16,11 @@ impl Button {
 
         false
     }
+
+    pub fn draw_button(&self) -> String {
+        let top = "-".repeat(self.width.into());
+        let column = format!("|{}|\r\n", " ".repeat(self.width.into()));
+
+        format!(" {}\r\n{} {}", top, column.repeat(self.height.into()), top)
+    }
 }

@@ -43,16 +43,14 @@ fn render() -> std::io::Result<()> {
     execute!(stdout, Print(gen_line(cols)))?;
 
     for i in 0..data.len() {
-        execute!(stdout, Print(format!("{}", data[i])))?;
+        execute!(stdout, Print(format!("{}\r\n", data[i])))?;
     }
 
     for i in 0..buttons.len() {
         queue!(
             stdout,
             MoveTo(buttons[i].x, buttons[i].y),
-            Print(gen_line(buttons[i].width)),
-            MoveTo(buttons[i].x, buttons[i].y + buttons[i].height),
-            Print(gen_line(buttons[i].width)),
+            Print(buttons[i].draw_button())
         )?;
     }
 
