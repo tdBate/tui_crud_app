@@ -1,7 +1,10 @@
 mod appstate;
 mod elements;
 
-use std::io::{self, Write, stdout};
+use std::{
+    io::{self, Write},
+    process,
+};
 
 use crossterm::{
     cursor::{Hide, MoveTo, Show},
@@ -20,6 +23,19 @@ fn main() {
 
 fn gen_line(width: u16) -> String {
     "=".repeat(width as usize)
+}
+
+fn exit_program() {
+    execute!(
+        io::stdout(),
+        Clear(ClearType::All),
+        DisableMouseCapture,
+        Show,
+        MoveTo(0, 0)
+    );
+    disable_raw_mode();
+
+    process::exit(0);
 }
 
 fn render(state: &AppState) -> std::io::Result<()> {
@@ -70,13 +86,14 @@ fn render(state: &AppState) -> std::io::Result<()> {
 
     execute!(stdout, MoveTo(0, 0))?;
 
+    //delta loop
     loop {
         stdout.flush()?;
 
         match read()? {
             Event::Key(k) => {
                 if k.code == KeyCode::Char('q') {
-                    break;
+                    exit_program();
                 }
 
                 let focus = state.focus.lock().unwrap().clone();
@@ -136,15 +153,6 @@ fn render(state: &AppState) -> std::io::Result<()> {
             _ => {}
         }
     }
-
-    execute!(
-        stdout,
-        Clear(ClearType::All),
-        DisableMouseCapture,
-        Show,
-        MoveTo(0, 0)
-    )?;
-    disable_raw_mode()?;
 
     Ok(())
 }
