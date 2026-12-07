@@ -6,6 +6,7 @@ pub struct AppState {
     pub data: Mutex<Vec<String>>,
     pub buttons: Mutex<Vec<Button>>,
     pub textboxes: Mutex<Vec<TextBox>>,
+    pub focus: Mutex<String>,
 }
 
 impl AppState {
@@ -33,6 +34,7 @@ impl AppState {
                 },
                 value: String::from("asd"),
             }]),
+            focus: Mutex::new(String::from("none")),
         }
     }
 }

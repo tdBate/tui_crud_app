@@ -14,7 +14,6 @@ use crossterm::{
 use crate::appstate::AppState;
 
 fn main() {
-    println!("Hello, world!");
     let state: AppState = AppState::new();
     render(&state);
 }
@@ -25,35 +24,48 @@ fn gen_line(width: u16) -> String {
 
 fn render(state: &AppState) -> std::io::Result<()> {
     enable_raw_mode()?;
-
-    execute!(stdout(), Clear(ClearType::All), Hide, EnableMouseCapture)?;
-    let mut stdout = io::stdout();
     let (cols, rows) = terminal::size()?;
 
-    //generate data text
-    let data = state.data.lock().unwrap();
-    for i in 0..data.len() {
-        execute!(stdout, Print(format!("{}\r\n", data[i])))?;
+    let mut stdout = io::stdout();
+    queue!(
+        stdout,
+        Clear(ClearType::All),
+        Hide,
+        EnableMouseCapture,
+        MoveTo(0, 0)
+    )?;
+    stdout.flush()?;
+
+    {
+        //generate data text
+        let data = state.data.lock().unwrap();
+        for i in 0..data.len() {
+            queue!(stdout, MoveTo(0, rows), Print(format!("{}\r\n", data[i])))?;
+        }
     }
 
-    //generate buttons
-    let buttons = state.buttons.lock().unwrap();
-    for i in 0..buttons.len() {
-        queue!(
-            stdout,
-            MoveTo(buttons[i].base.x, buttons[i].base.y),
-            Print(buttons[i].draw_button())
-        )?;
+    {
+        //generate buttons
+        let buttons = state.buttons.lock().unwrap();
+        for i in 0..buttons.len() {
+            queue!(
+                stdout,
+                MoveTo(buttons[i].base.x, buttons[i].base.y),
+                Print(buttons[i].draw_button())
+            )?;
+        }
     }
 
-    //generate textboxes
-    let textboxes = state.textboxes.lock().unwrap();
-    for i in 0..textboxes.len() {
-        queue!(
-            stdout,
-            MoveTo(textboxes[i].base.x, textboxes[i].base.y),
-            Print(textboxes[i].draw())
-        )?;
+    {
+        //generate textboxes
+        let textboxes = state.textboxes.lock().unwrap();
+        for i in 0..textboxes.len() {
+            queue!(
+                stdout,
+                MoveTo(textboxes[i].base.x, textboxes[i].base.y),
+                Print(textboxes[i].draw())
+            )?;
+        }
     }
 
     execute!(stdout, MoveTo(0, 0))?;
@@ -66,25 +78,57 @@ fn render(state: &AppState) -> std::io::Result<()> {
                 if k.code == KeyCode::Char('q') {
                     break;
                 }
+
+                let focus = state.focus.lock().unwrap().clone();
+                if focus != "none".to_string() {
+                    {
+                        let mut textboxes = state.textboxes.lock().unwrap();
+                        textboxes[0].value += &k.code.to_string();
+                    }
+
+                    render(&state);
+                }
             }
 
             Event::Mouse(m) => {
                 if m.kind == MouseEventKind::Down(crossterm::event::MouseButton::Left) {
+                    let mut clicked = false;
+
                     //button onclick
-                    for i in 0..buttons.len() {
-                        if buttons[i].is_hovered(m.column, m.row) {
-                            execute!(stdout, Print("yes"))?;
+                    {
+                        let buttons = state.buttons.lock().unwrap();
+                        for i in 0..buttons.len() {
+                            if buttons[i].is_hovered(m.column, m.row) {
+                                clicked = true;
+                                execute!(stdout, Print("yes"))?;
+                            }
                         }
                     }
 
-                    //textbox onclick
-                    for i in 0..textboxes.len() {
-                        if textboxes[i].is_hovered(m.column, m.row) {
-                            queue!(
-                                stdout,
-                                MoveTo(textboxes[i].base.x + 1, textboxes[i].base.y + 1),
-                                Show
-                            )?;
+                    {
+                        let textboxes = state.textboxes.lock().unwrap();
+                        //textbox onclick
+                        for i in 0..textboxes.len() {
+                            if textboxes[i].is_hovered(m.column, m.row) {
+                                clicked = true;
+
+                                queue!(
+                                    stdout,
+                                    MoveTo(textboxes[i].base.x + 1, textboxes[i].base.y + 1),
+                                    Show
+                                )?;
+
+                                {
+                                    *state.focus.lock().unwrap() = String::from("textbox");
+                                }
+                            }
+                        }
+                    }
+
+                    if !clicked {
+                        {
+                            *state.focus.lock().unwrap() = String::from("none");
+                            execute!(stdout, Hide)?;
                         }
                     }
                 }

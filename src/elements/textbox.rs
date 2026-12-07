@@ -19,12 +19,17 @@ impl TextBox {
 
     pub fn draw(&self) -> String {
         let top = "-".repeat(self.base.width.into());
+        let text_column = format!(
+            "|{}{}|\r\n",
+            self.value,
+            " ".repeat(usize::from(self.base.width).saturating_sub(self.value.len()))
+        );
         let column = format!("|{}|\r\n", " ".repeat(self.base.width.into()));
 
         format!(
             " {}\r\n{}{} {}",
             top,
-            self.value,
+            text_column,
             column.repeat(self.base.height.into()),
             top
         )
