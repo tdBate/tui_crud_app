@@ -110,6 +110,7 @@ fn render(state: &AppState) -> std::io::Result<()> {
             Event::Mouse(m) => {
                 if m.kind == MouseEventKind::Down(crossterm::event::MouseButton::Left) {
                     let mut clicked = false;
+                    let mut added = false;
 
                     //button onclick
                     {
@@ -117,7 +118,14 @@ fn render(state: &AppState) -> std::io::Result<()> {
                         for i in 0..buttons.len() {
                             if buttons[i].is_hovered(m.column, m.row) {
                                 clicked = true;
-                                execute!(stdout, Print("yes"))?;
+                                added = true;
+
+                                {
+                                    let mut data = state.data.lock().unwrap();
+                                    let mut textboxes = state.textboxes.lock().unwrap();
+                                    data.push(textboxes[0].value.clone());
+                                    textboxes[0].value = String::from("");
+                                }
                             }
                         }
                     }
@@ -147,6 +155,10 @@ fn render(state: &AppState) -> std::io::Result<()> {
                             *state.focus.lock().unwrap() = String::from("none");
                             execute!(stdout, Hide)?;
                         }
+                    }
+
+                    if added {
+                        render(state);
                     }
                 }
             }
