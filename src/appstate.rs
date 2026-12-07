@@ -20,19 +20,20 @@ impl AppState {
             buttons: Mutex::new(vec![Button {
                 base: TuiItem {
                     x: 0,
-                    y: 0,
-                    width: 20,
-                    height: 5,
+                    y: 3,
+                    width: 10,
+                    height: 3,
                 },
+                label: String::from("Add"),
             }]),
             textboxes: Mutex::new(vec![TextBox {
                 base: TuiItem {
                     x: 0,
-                    y: 10,
-                    width: 20,
+                    y: 0,
+                    width: 30,
                     height: 3,
                 },
-                value: String::from("asd"),
+                value: String::from(""),
             }]),
             focus: Mutex::new(String::from("none")),
         }

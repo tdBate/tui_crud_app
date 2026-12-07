@@ -30,7 +30,7 @@ impl TextBox {
             " {}\r\n{}{} {}",
             top,
             text_column,
-            column.repeat(self.base.height.into()),
+            column.repeat(self.base.height as usize - 3 as usize),
             top
         )
     }
