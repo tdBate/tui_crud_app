@@ -100,7 +100,15 @@ fn render(state: &AppState) -> std::io::Result<()> {
                 if focus != "none".to_string() {
                     {
                         let mut textboxes = state.textboxes.lock().unwrap();
-                        textboxes[0].value += &k.code.to_string();
+
+                        if k.code == KeyCode::Backspace {
+                            let mut chars = textboxes[0].value.chars();
+                            chars.next_back();
+
+                            textboxes[0].value = chars.as_str().to_string();
+                        } else {
+                            textboxes[0].value += &k.code.to_string();
+                        }
                     }
 
                     render(&state);
