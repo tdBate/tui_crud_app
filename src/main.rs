@@ -18,6 +18,7 @@ use crate::appstate::AppState;
 
 fn main() {
     let state: AppState = AppState::new();
+    init();
     render(&state);
 }
 
@@ -38,11 +39,18 @@ fn exit_program() {
     process::exit(0);
 }
 
-fn render(state: &AppState) -> std::io::Result<()> {
+fn init() -> std::io::Result<()> {
     enable_raw_mode()?;
+    let mut stdout = io::stdout();
+    Ok(())
+}
+
+fn render(state: &AppState) -> std::io::Result<()> {
+    //get terminal window size
     let (cols, rows) = terminal::size()?;
 
     let mut stdout = io::stdout();
+    //clear previous screen, etc... , set terminal back to normal
     queue!(
         stdout,
         Clear(ClearType::All),
@@ -52,16 +60,16 @@ fn render(state: &AppState) -> std::io::Result<()> {
     )?;
     stdout.flush()?;
 
+    //list items
     {
-        //generate data text
         let data = state.data.lock().unwrap();
         for i in 0..data.len() {
             queue!(stdout, MoveTo(0, rows), Print(format!("{}\r\n", data[i])))?;
         }
     }
 
+    //generate buttons
     {
-        //generate buttons
         let buttons = state.buttons.lock().unwrap();
         for i in 0..buttons.len() {
             queue!(
@@ -72,8 +80,8 @@ fn render(state: &AppState) -> std::io::Result<()> {
         }
     }
 
+    //generate textboxes
     {
-        //generate textboxes
         let textboxes = state.textboxes.lock().unwrap();
         for i in 0..textboxes.len() {
             queue!(
