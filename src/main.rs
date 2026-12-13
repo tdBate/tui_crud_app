@@ -56,17 +56,23 @@ fn process(state: &AppState) -> std::io::Result<()> {
                 }
 
                 let focus = state.focus.lock().unwrap().clone();
-                if focus != "none".to_string() {
+                if focus.starts_with(&"tb") {
                     {
-                        let mut textboxes = state.textboxes.lock().unwrap();
+                        let mut guard = state.textboxes.lock().unwrap();
+                        let textbox = guard.iter_mut().find(|item| item.base.id == focus);
 
-                        if k.code == KeyCode::Backspace {
-                            let mut chars = textboxes[0].value.chars();
-                            chars.next_back();
+                        if textbox.is_some() {
+                            let selected_textbox = textbox.unwrap();
 
-                            textboxes[0].value = chars.as_str().to_string();
-                        } else {
-                            textboxes[0].value += &k.code.to_string();
+                            match k.code {
+                                KeyCode::Backspace => {
+                                    selected_textbox.value.pop();
+                                }
+                                KeyCode::Char(c) => {
+                                    selected_textbox.value.push(c);
+                                }
+                                _ => {}
+                            }
                         }
                     }
 
@@ -111,7 +117,7 @@ fn process(state: &AppState) -> std::io::Result<()> {
                                 )?;
 
                                 {
-                                    *state.focus.lock().unwrap() = String::from("textbox");
+                                    *state.focus.lock().unwrap() = textboxes[i].base.id.clone();
                                 }
                             }
                         }

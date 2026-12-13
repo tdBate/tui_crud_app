@@ -19,6 +19,7 @@ impl AppState {
             ]),
             buttons: Mutex::new(vec![Button {
                 base: TuiItem {
+                    id: "btnAdd".to_string(),
                     x: 0,
                     y: 3,
                     width: 10,
@@ -28,6 +29,7 @@ impl AppState {
             }]),
             textboxes: Mutex::new(vec![TextBox {
                 base: TuiItem {
+                    id: "tbInput".to_string(),
                     x: 0,
                     y: 0,
                     width: 30,
