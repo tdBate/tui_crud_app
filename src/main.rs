@@ -41,60 +41,11 @@ fn exit_program() {
 
 fn init() -> std::io::Result<()> {
     enable_raw_mode()?;
-    let mut stdout = io::stdout();
     Ok(())
 }
 
-fn render(state: &AppState) -> std::io::Result<()> {
-    //get terminal window size
-    let (cols, rows) = terminal::size()?;
-
+fn process(state: &AppState) -> std::io::Result<()> {
     let mut stdout = io::stdout();
-    //clear previous screen, etc... , set terminal back to normal
-    queue!(
-        stdout,
-        Clear(ClearType::All),
-        Hide,
-        EnableMouseCapture,
-        MoveTo(0, 0)
-    )?;
-    stdout.flush()?;
-
-    //list items
-    {
-        let data = state.data.lock().unwrap();
-        for i in 0..data.len() {
-            queue!(stdout, MoveTo(0, rows), Print(format!("{}\r\n", data[i])))?;
-        }
-    }
-
-    //generate buttons
-    {
-        let buttons = state.buttons.lock().unwrap();
-        for i in 0..buttons.len() {
-            queue!(
-                stdout,
-                MoveTo(buttons[i].base.x, buttons[i].base.y),
-                Print(buttons[i].draw_button())
-            )?;
-        }
-    }
-
-    //generate textboxes
-    {
-        let textboxes = state.textboxes.lock().unwrap();
-        for i in 0..textboxes.len() {
-            queue!(
-                stdout,
-                MoveTo(textboxes[i].base.x, textboxes[i].base.y),
-                Print(textboxes[i].draw())
-            )?;
-        }
-    }
-
-    execute!(stdout, MoveTo(0, 0))?;
-
-    //delta loop
     loop {
         stdout.flush()?;
 
@@ -182,5 +133,57 @@ fn render(state: &AppState) -> std::io::Result<()> {
         }
     }
 
+    Ok(())
+}
+
+fn render(state: &AppState) -> std::io::Result<()> {
+    //get terminal window size
+    let (cols, rows) = terminal::size()?;
+
+    let mut stdout = io::stdout();
+    //clear previous screen, etc... , set terminal back to normal
+    queue!(
+        stdout,
+        Clear(ClearType::All),
+        Hide,
+        EnableMouseCapture,
+        MoveTo(0, 0)
+    )?;
+    stdout.flush()?;
+
+    //list items
+    {
+        let data = state.data.lock().unwrap();
+        for i in 0..data.len() {
+            queue!(stdout, MoveTo(0, rows), Print(format!("{}\r\n", data[i])))?;
+        }
+    }
+
+    //generate buttons
+    {
+        let buttons = state.buttons.lock().unwrap();
+        for i in 0..buttons.len() {
+            queue!(
+                stdout,
+                MoveTo(buttons[i].base.x, buttons[i].base.y),
+                Print(buttons[i].draw_button())
+            )?;
+        }
+    }
+
+    //generate textboxes
+    {
+        let textboxes = state.textboxes.lock().unwrap();
+        for i in 0..textboxes.len() {
+            queue!(
+                stdout,
+                MoveTo(textboxes[i].base.x, textboxes[i].base.y),
+                Print(textboxes[i].draw())
+            )?;
+        }
+    }
+
+    execute!(stdout, MoveTo(0, 0))?;
+    process(state)?;
     Ok(())
 }
