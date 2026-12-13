@@ -58,26 +58,24 @@ fn process(state: &AppState) -> std::io::Result<()> {
                 let focus = state.focus.lock().unwrap().clone();
                 if focus.starts_with(&"tb") {
                     {
-                        let mut guard = state.textboxes.lock().unwrap();
-                        let textbox = guard.iter_mut().find(|item| item.base.id == focus);
+                        let textbox_index = state.get_textbox_index_by_id(focus);
 
-                        if textbox.is_some() {
-                            let selected_textbox = textbox.unwrap();
+                        let mut selected_textbox =
+                            &mut state.textboxes.lock().unwrap()[textbox_index];
 
-                            match k.code {
-                                KeyCode::Backspace => {
-                                    selected_textbox.value.pop();
-                                }
-                                KeyCode::Char(c) => {
-                                    selected_textbox.value.push(c);
-                                }
-                                _ => {}
+                        match k.code {
+                            KeyCode::Backspace => {
+                                selected_textbox.value.pop();
                             }
+                            KeyCode::Char(c) => {
+                                selected_textbox.value.push(c);
+                            }
+                            _ => {}
                         }
                     }
-
-                    render(&state);
                 }
+
+                render(&state);
             }
 
             Event::Mouse(m) => {
@@ -94,10 +92,13 @@ fn process(state: &AppState) -> std::io::Result<()> {
                                 added = true;
 
                                 {
+                                    let index =
+                                        state.get_textbox_index_by_id("tbInput".to_string());
                                     let mut data = state.data.lock().unwrap();
                                     let mut textboxes = state.textboxes.lock().unwrap();
-                                    data.push(textboxes[0].value.clone());
-                                    textboxes[0].value = String::from("");
+
+                                    data.push(textboxes[index].value.clone());
+                                    textboxes[index].value = String::from("");
                                 }
                             }
                         }
