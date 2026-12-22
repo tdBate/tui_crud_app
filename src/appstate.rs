@@ -19,6 +19,7 @@ impl AppState {
             ]),
             buttons: Mutex::new(vec![Button {
                 base: TuiItem {
+                    id: "btnAdd".to_string(),
                     x: 0,
                     y: 3,
                     width: 10,
@@ -28,6 +29,7 @@ impl AppState {
             }]),
             textboxes: Mutex::new(vec![TextBox {
                 base: TuiItem {
+                    id: "tbInput".to_string(),
                     x: 0,
                     y: 0,
                     width: 30,
@@ -36,6 +38,16 @@ impl AppState {
                 value: String::from(""),
             }]),
             focus: Mutex::new(String::from("none")),
+        }
+    }
+
+    pub fn get_textbox_index_by_id(&self, id: String) -> usize {
+        let mut guard = self.textboxes.lock().unwrap();
+        let textbox_index = guard.iter_mut().position(|item| item.base.id == id);
+
+        match textbox_index {
+            None => panic!("no textbox elemtn like this found"),
+            Some(i) => i,
         }
     }
 }

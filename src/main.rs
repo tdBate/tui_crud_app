@@ -18,6 +18,7 @@ use crate::appstate::AppState;
 
 fn main() {
     let state: AppState = AppState::new();
+    init();
     render(&state);
 }
 
@@ -38,55 +39,13 @@ fn exit_program() {
     process::exit(0);
 }
 
-fn render(state: &AppState) -> std::io::Result<()> {
+fn init() -> std::io::Result<()> {
     enable_raw_mode()?;
-    let (cols, rows) = terminal::size()?;
+    Ok(())
+}
 
+fn process(state: &AppState) -> std::io::Result<()> {
     let mut stdout = io::stdout();
-    queue!(
-        stdout,
-        Clear(ClearType::All),
-        Hide,
-        EnableMouseCapture,
-        MoveTo(0, 0)
-    )?;
-    stdout.flush()?;
-
-    {
-        //generate data text
-        let data = state.data.lock().unwrap();
-        for i in 0..data.len() {
-            queue!(stdout, MoveTo(0, rows), Print(format!("{}\r\n", data[i])))?;
-        }
-    }
-
-    {
-        //generate buttons
-        let buttons = state.buttons.lock().unwrap();
-        for i in 0..buttons.len() {
-            queue!(
-                stdout,
-                MoveTo(buttons[i].base.x, buttons[i].base.y),
-                Print(buttons[i].draw_button())
-            )?;
-        }
-    }
-
-    {
-        //generate textboxes
-        let textboxes = state.textboxes.lock().unwrap();
-        for i in 0..textboxes.len() {
-            queue!(
-                stdout,
-                MoveTo(textboxes[i].base.x, textboxes[i].base.y),
-                Print(textboxes[i].draw())
-            )?;
-        }
-    }
-
-    execute!(stdout, MoveTo(0, 0))?;
-
-    //delta loop
     loop {
         stdout.flush()?;
 
@@ -97,22 +56,26 @@ fn render(state: &AppState) -> std::io::Result<()> {
                 }
 
                 let focus = state.focus.lock().unwrap().clone();
-                if focus != "none".to_string() {
+                if focus.starts_with(&"tb") {
                     {
-                        let mut textboxes = state.textboxes.lock().unwrap();
+                        let textbox_index = state.get_textbox_index_by_id(focus);
 
-                        if k.code == KeyCode::Backspace {
-                            let mut chars = textboxes[0].value.chars();
-                            chars.next_back();
+                        let mut selected_textbox =
+                            &mut state.textboxes.lock().unwrap()[textbox_index];
 
-                            textboxes[0].value = chars.as_str().to_string();
-                        } else {
-                            textboxes[0].value += &k.code.to_string();
+                        match k.code {
+                            KeyCode::Backspace => {
+                                selected_textbox.value.pop();
+                            }
+                            KeyCode::Char(c) => {
+                                selected_textbox.value.push(c);
+                            }
+                            _ => {}
                         }
                     }
-
-                    render(&state);
                 }
+
+                render(&state);
             }
 
             Event::Mouse(m) => {
@@ -129,10 +92,13 @@ fn render(state: &AppState) -> std::io::Result<()> {
                                 added = true;
 
                                 {
+                                    let index =
+                                        state.get_textbox_index_by_id("tbInput".to_string());
                                     let mut data = state.data.lock().unwrap();
                                     let mut textboxes = state.textboxes.lock().unwrap();
-                                    data.push(textboxes[0].value.clone());
-                                    textboxes[0].value = String::from("");
+
+                                    data.push(textboxes[index].value.clone());
+                                    textboxes[index].value = String::from("");
                                 }
                             }
                         }
@@ -152,7 +118,7 @@ fn render(state: &AppState) -> std::io::Result<()> {
                                 )?;
 
                                 {
-                                    *state.focus.lock().unwrap() = String::from("textbox");
+                                    *state.focus.lock().unwrap() = textboxes[i].base.id.clone();
                                 }
                             }
                         }
@@ -174,5 +140,57 @@ fn render(state: &AppState) -> std::io::Result<()> {
         }
     }
 
+    Ok(())
+}
+
+fn render(state: &AppState) -> std::io::Result<()> {
+    //get terminal window size
+    let (cols, rows) = terminal::size()?;
+
+    let mut stdout = io::stdout();
+    //clear previous screen, etc... , set terminal back to normal
+    queue!(
+        stdout,
+        Clear(ClearType::All),
+        Hide,
+        EnableMouseCapture,
+        MoveTo(0, 0)
+    )?;
+    stdout.flush()?;
+
+    //list items
+    {
+        let data = state.data.lock().unwrap();
+        for i in 0..data.len() {
+            queue!(stdout, MoveTo(0, rows), Print(format!("{}\r\n", data[i])))?;
+        }
+    }
+
+    //generate buttons
+    {
+        let buttons = state.buttons.lock().unwrap();
+        for i in 0..buttons.len() {
+            queue!(
+                stdout,
+                MoveTo(buttons[i].base.x, buttons[i].base.y),
+                Print(buttons[i].draw_button())
+            )?;
+        }
+    }
+
+    //generate textboxes
+    {
+        let textboxes = state.textboxes.lock().unwrap();
+        for i in 0..textboxes.len() {
+            queue!(
+                stdout,
+                MoveTo(textboxes[i].base.x, textboxes[i].base.y),
+                Print(textboxes[i].draw())
+            )?;
+        }
+    }
+
+    execute!(stdout, MoveTo(0, 0))?;
+    process(state)?;
     Ok(())
 }
