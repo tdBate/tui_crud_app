@@ -47,6 +47,9 @@ fn process(state: &AppState) -> std::io::Result<()> {
     loop {
         stdout.flush()?;
 
+        //get terminal window size
+        let (cols, rows) = terminal::size()?;
+
         match read()? {
             Event::Key(k) => {
                 if k.code == KeyCode::Char('q') {
@@ -135,6 +138,10 @@ fn process(state: &AppState) -> std::io::Result<()> {
                 }
             }
             _ => {}
+        }
+
+        if (cols, rows) != terminal::size()? {
+            render(&state);
         }
     }
 
