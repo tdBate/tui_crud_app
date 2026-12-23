@@ -1,11 +1,7 @@
 mod appstate;
 mod elements;
 
-use std::{
-    io::{self, Write},
-    process,
-};
-
+use crate::appstate::AppState;
 use crossterm::{
     cursor::{Hide, MoveTo, Show},
     event::{DisableMouseCapture, EnableMouseCapture, Event, KeyCode, MouseEventKind, read},
@@ -13,8 +9,10 @@ use crossterm::{
     style::Print,
     terminal::{self, Clear, ClearType, disable_raw_mode, enable_raw_mode},
 };
-
-use crate::appstate::AppState;
+use std::{
+    io::{self, Write},
+    process,
+};
 
 fn main() {
     let state: AppState = AppState::new();
@@ -158,6 +156,22 @@ fn render(state: &AppState) -> std::io::Result<()> {
     )?;
     stdout.flush()?;
 
+    //draw grid
+    {
+        let grid = state.grid.lock().unwrap();
+
+        let parts_summed: u16 = grid.vertical.iter().sum(); //how many parts summed
+
+        let row_spacedby = (rows as f64 / parts_summed as f64).floor() as u16; //how many rows per part
+        let mut sep_line: u16 = 0;
+        for (i, item) in grid.vertical.iter().enumerate() {
+            sep_line += item * row_spacedby;
+            queue!(stdout, MoveTo(0, sep_line), Print(gen_line(cols)));
+            stdout.flush()?;
+        }
+    }
+
+    /*
     //list items
     {
         let data = state.data.lock().unwrap();
@@ -188,7 +202,7 @@ fn render(state: &AppState) -> std::io::Result<()> {
                 Print(textboxes[i].draw())
             )?;
         }
-    }
+    } */
 
     execute!(stdout, MoveTo(0, 0))?;
     process(state)?;

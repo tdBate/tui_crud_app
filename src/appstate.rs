@@ -1,8 +1,9 @@
 use std::{sync::Mutex, vec};
 
-use crate::elements::{button::Button, textbox::TextBox, tui_item::TuiItem};
+use crate::elements::{button::Button, grid::Grid, textbox::TextBox, tui_item::TuiItem};
 
 pub struct AppState {
+    pub grid: Mutex<Grid>,
     pub data: Mutex<Vec<String>>,
     pub buttons: Mutex<Vec<Button>>,
     pub textboxes: Mutex<Vec<TextBox>>,
@@ -12,6 +13,10 @@ pub struct AppState {
 impl AppState {
     pub fn new() -> Self {
         Self {
+            grid: Mutex::new(Grid {
+                horizontal: vec![1],
+                vertical: vec![1, 1, 2],
+            }),
             data: Mutex::new(vec![
                 String::from("alma"),
                 String::from("banán"),
