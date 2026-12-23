@@ -14,8 +14,8 @@ impl AppState {
     pub fn new() -> Self {
         Self {
             grid: Mutex::new(Grid {
-                horizontal: vec![1],
-                vertical: vec![1, 1, 2],
+                horizontal: vec![vec![2, 1], vec![1, 1]],
+                vertical: vec![1, 1],
             }),
             data: Mutex::new(vec![
                 String::from("alma"),

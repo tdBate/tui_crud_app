@@ -160,13 +160,28 @@ fn render(state: &AppState) -> std::io::Result<()> {
     {
         let grid = state.grid.lock().unwrap();
 
-        let parts_summed: u16 = grid.vertical.iter().sum(); //how many parts summed
+        let row_parts_summed: u16 = grid.vertical.iter().sum(); //how many parts summed
 
-        let row_spacedby = (rows as f64 / parts_summed as f64).floor() as u16; //how many rows per part
-        let mut sep_line: u16 = 0;
-        for (i, item) in grid.vertical.iter().enumerate() {
-            sep_line += item * row_spacedby;
-            queue!(stdout, MoveTo(0, sep_line), Print(gen_line(cols)));
+        let row_spacedby = (rows as f64 / row_parts_summed as f64).floor() as u16; //how many rows per part
+        let mut vertical_sep_line: u16 = 0;
+        for (i, row) in grid.vertical.iter().enumerate() {
+            //draw row
+            vertical_sep_line += row * row_spacedby;
+            queue!(stdout, MoveTo(0, vertical_sep_line), Print(gen_line(cols)))?; //vertical
+
+            //draw column
+            let column_parts_summed: u16 = grid.horizontal[i].iter().sum(); //how many parts summed
+            let column_spacedby = (cols as f64 / column_parts_summed as f64).floor() as u16; //how many rows per part
+            let mut horizontal_sep_line: u16 = 0;
+            for (_, column) in grid.horizontal[i].iter().enumerate() {
+                horizontal_sep_line += column * column_spacedby;
+                queue!(
+                    stdout,
+                    MoveTo(horizontal_sep_line, vertical_sep_line),
+                    Print("|")
+                )?;
+            }
+
             stdout.flush()?;
         }
     }
